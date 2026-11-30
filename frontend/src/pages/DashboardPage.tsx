@@ -51,7 +51,7 @@ export function DashboardPage() {
   const debtRatio = totalAssets > 0 && summary ? (summary.liability / totalAssets) * 100 : 0;
 
   return (
-    <div className="page">
+    <div className="page dashboard">
       <header className="hero">
         <span className="hero-label">Total Networth</span>
         <strong className="hero-value">{summary ? money(summary.networth) : '…'}</strong>
@@ -80,7 +80,7 @@ export function DashboardPage() {
         </div>
       </section>
 
-      <section className="card">
+      <section className="card chart-card">
         <div className="section-head">
           <h3>Perkembangan Networth</h3>
         </div>
@@ -100,78 +100,80 @@ export function DashboardPage() {
         {history ? <NetworthChart points={history.points} range={range} /> : <div className="chart-empty">Memuat…</div>}
       </section>
 
-      {summary && assetCategories.length > 0 && (
-        <section className="card">
-          <h3>Komposisi Aset</h3>
+      <div className="dashboard-side">
+        {summary && assetCategories.length > 0 && (
+          <section className="card">
+            <h3>Komposisi Aset</h3>
 
-          <div className="mix">
-            <div className="bar mix-bar" role="img" aria-label={`Cash ${formatPercent(cashPct)}, Investasi ${formatPercent(investPct)}`}>
-              <div className="bar-fill cash" style={{ width: `${cashPct}%` }} />
-              <div className="bar-fill investment" style={{ width: `${investPct}%` }} />
+            <div className="mix">
+              <div className="bar mix-bar" role="img" aria-label={`Cash ${formatPercent(cashPct)}, Investasi ${formatPercent(investPct)}`}>
+                <div className="bar-fill cash" style={{ width: `${cashPct}%` }} />
+                <div className="bar-fill investment" style={{ width: `${investPct}%` }} />
+              </div>
+              <div className="mix-legend">
+                <span>
+                  <i className="dot cash" /> Cash <strong>{formatPercent(cashPct)}</strong>
+                </span>
+                <span>
+                  <i className="dot investment" /> Investasi <strong>{formatPercent(investPct)}</strong>
+                </span>
+              </div>
             </div>
-            <div className="mix-legend">
-              <span>
-                <i className="dot cash" /> Cash <strong>{formatPercent(cashPct)}</strong>
-              </span>
-              <span>
-                <i className="dot investment" /> Investasi <strong>{formatPercent(investPct)}</strong>
-              </span>
-            </div>
-          </div>
 
-          <ul className="breakdown">
-            {[...assetCategories]
-              .sort((a, b) => b.total - a.total)
-              .map((c) => {
-                const pct = pctOf(c.total);
-                return (
-                  <li key={`${c.type}:${c.category}`}>
-                    <div className="breakdown-row">
-                      <span>
-                        {c.category} <small className="muted">· {c.type === 'cash' ? 'Cash' : 'Investasi'}</small>
-                      </span>
-                      <span>
-                        {money(c.total)} <strong className="pct">{formatPercent(pct)}</strong>
-                      </span>
-                    </div>
-                    <div className="bar">
-                      <div className={`bar-fill ${c.type}`} style={{ width: `${pct}%` }} />
-                    </div>
-                  </li>
-                );
-              })}
-          </ul>
-        </section>
-      )}
+            <ul className="breakdown">
+              {[...assetCategories]
+                .sort((a, b) => b.total - a.total)
+                .map((c) => {
+                  const pct = pctOf(c.total);
+                  return (
+                    <li key={`${c.type}:${c.category}`}>
+                      <div className="breakdown-row">
+                        <span>
+                          {c.category} <small className="muted">· {c.type === 'cash' ? 'Cash' : 'Investasi'}</small>
+                        </span>
+                        <span>
+                          {money(c.total)} <strong className="pct">{formatPercent(pct)}</strong>
+                        </span>
+                      </div>
+                      <div className="bar">
+                        <div className={`bar-fill ${c.type}`} style={{ width: `${pct}%` }} />
+                      </div>
+                    </li>
+                  );
+                })}
+            </ul>
+          </section>
+        )}
 
-      {summary && liabilityCategories.length > 0 && (
-        <section className="card">
-          <h3>Liabilitas</h3>
-          <p className="muted debt-ratio">
-            Total utang <strong>{formatPercent(debtRatio)}</strong> dari total aset
-          </p>
-          <ul className="breakdown">
-            {[...liabilityCategories]
-              .sort((a, b) => b.total - a.total)
-              .map((c) => {
-                const pct = liabilityPct(c.total);
-                return (
-                  <li key={c.category}>
-                    <div className="breakdown-row">
-                      <span>{c.category}</span>
-                      <span>
-                        {money(c.total)} <strong className="pct debt">{formatPercent(pct)}</strong>
-                      </span>
-                    </div>
-                    <div className="bar">
-                      <div className="bar-fill liability" style={{ width: `%` }} />
-                    </div>
-                  </li>
-                );
-              })}
-          </ul>
-        </section>
-      )}
+        {summary && liabilityCategories.length > 0 && (
+          <section className="card">
+            <h3>Liabilitas</h3>
+            <p className="muted debt-ratio">
+              Total utang <strong>{formatPercent(debtRatio)}</strong> dari total aset
+            </p>
+            <ul className="breakdown">
+              {[...liabilityCategories]
+                .sort((a, b) => b.total - a.total)
+                .map((c) => {
+                  const pct = liabilityPct(c.total);
+                  return (
+                    <li key={c.category}>
+                      <div className="breakdown-row">
+                        <span>{c.category}</span>
+                        <span>
+                          {money(c.total)} <strong className="pct debt">{formatPercent(pct)}</strong>
+                        </span>
+                      </div>
+                      <div className="bar">
+                        <div className="bar-fill liability" style={{ width: `%` }} />
+                      </div>
+                    </li>
+                  );
+                })}
+            </ul>
+          </section>
+        )}
+      </div>
     </div>
   );
 }

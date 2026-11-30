@@ -93,6 +93,10 @@ function ProtectedLayout() {
         <Outlet />
       </main>
       <nav className="bottom-nav" aria-label="Navigasi utama">
+        <div className="sidebar-brand">
+          <span className="brand-mark"><WalletIcon /></span>
+          <span className="brand-name">MoneyMovement</span>
+        </div>
         <NavLink to="/" end>
           <span className="nav-icon"><NetworthIcon /></span>
           <span className="nav-label">Networth</span>

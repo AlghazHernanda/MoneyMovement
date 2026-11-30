@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { ApiError, type Asset, type AssetType } from '../api/client';
 import { formatMoneyInput, parseMoneyInput } from '../format';
 import { ASSET_TYPES } from '../assetTypes';
@@ -58,6 +58,15 @@ export function AssetSheet(props: Props) {
   const [busy, setBusy] = useState(false);
 
   const { title: label, namePlaceholder, categories, createBalanceLabel } = ASSET_TYPES[type];
+
+  // Tombol Esc menutup dialog (nyaman di laptop).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !busy) onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [busy, onClose]);
 
   async function run(action: () => Promise<void>) {
     setError(null);

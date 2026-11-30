@@ -10,6 +10,8 @@
   --border: #e5e7eb;
   --radius: 14px;
   --nav-h: 64px;
+  --chart-h: 220px;
+  --sidebar-w: 232px;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--text);
   background: var(--bg);
@@ -18,6 +20,15 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; }
+
+/* Pengaman: halaman tidak boleh lebih lebar dari layar.
+   Kalau ada elemen yang meluap, browser HP melebarkan layout viewport sehingga navigasi bawah
+   bergeser dan halaman bisa digeser ke samping. `clip` (bukan `hidden`) menjaga topbar sticky tetap jalan. */
+html, body { overflow-x: clip; max-width: 100%; }
+.app { overflow-x: clip; }
+@supports not (overflow: clip) {
+  html, body { overflow-x: hidden; }
+}
 h1, h2, h3 { margin: 0; }
 h3 { font-size: 1rem; }
 a { color: var(--primary); font-weight: 600; }
@@ -57,7 +68,8 @@ main { padding-bottom: calc(var(--nav-h) + 24px + env(safe-area-inset-bottom)); 
 .page { display: flex; flex-direction: column; gap: 12px; padding: 0 12px; }
 
 .bottom-nav {
-  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+  /* Dipusatkan tanpa transform: left/right 0 + margin auto, jadi selalu pas dengan lebar layar HP. */
+  position: fixed; bottom: 0; left: 0; right: 0; margin-inline: auto;
   width: 100%; max-width: 480px; height: calc(var(--nav-h) + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
   display: grid; grid-template-columns: repeat(4, 1fr);
@@ -93,7 +105,7 @@ main { padding-bottom: calc(var(--nav-h) + 24px + env(safe-area-inset-bottom)); 
 
 /* ---------- Cards ---------- */
 .card {
-  background: var(--card); border-radius: var(--radius); padding: 16px;
+  min-width: 0; background: var(--card); border-radius: var(--radius); padding: 16px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: -20px; }
@@ -111,8 +123,8 @@ main { padding-bottom: calc(var(--nav-h) + 24px + env(safe-area-inset-bottom)); 
 .tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; background: var(--bg); padding: 4px; border-radius: 10px; margin-bottom: 12px; }
 .tab { border: 0; background: transparent; padding: 8px 0; border-radius: 8px; font-weight: 600; color: var(--muted); min-height: 36px; }
 .tab.active { background: var(--card); color: var(--primary); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
-.chart { margin: 0 -8px; }
-.chart-empty { min-height: 220px; display: grid; place-items: center; text-align: center; color: var(--muted); font-size: 0.9rem; padding: 0 16px; }
+.chart { margin: 0 -8px; height: var(--chart-h); min-width: 0; overflow: hidden; }
+.chart-empty { min-height: var(--chart-h); display: grid; place-items: center; text-align: center; color: var(--muted); font-size: 0.9rem; padding: 0 16px; }
 
 /* ---------- Breakdown ---------- */
 .breakdown { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
@@ -240,3 +252,128 @@ input:focus { outline: 2px solid var(--primary); outline-offset: -1px; border-co
 .hint { color: var(--muted); font-weight: 400; font-size: 0.8rem; }
 .muted { color: var(--muted); }
 .center { text-align: center; }
+
+/* =====================================================================
+   Pembungkus layout (HP: tumpuk satu kolom)
+   ===================================================================== */
+.sidebar-brand { display: none; }
+.cards-grid, .dashboard-side { display: flex; flex-direction: column; gap: 12px; }
+.dashboard-side:empty { display: none; }
+.composition-card { display: none; }
+
+/* =====================================================================
+   Tablet & laptop (>= 768px): sidebar kiri, dialog di tengah layar
+   ===================================================================== */
+@media (min-width: 768px) {
+  .app {
+    max-width: none; margin: 0;
+    display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); grid-template-rows: auto 1fr;
+  }
+
+  /* Navigasi bawah berubah jadi sidebar */
+  .bottom-nav {
+    position: sticky; top: 0; left: auto; right: auto; margin-inline: 0; width: auto; max-width: none;
+    height: 100dvh; padding: 20px 14px; grid-column: 1; grid-row: 1 / span 2;
+    display: flex; flex-direction: column; align-items: stretch; gap: 4px;
+    border-top: 0; border-right: 1px solid var(--border);
+  }
+  .sidebar-brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 20px; }
+  .brand-mark {
+    width: 38px; height: 38px; border-radius: 12px; background: var(--primary); color: #fff;
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .brand-name { font-weight: 800; font-size: 1.05rem; letter-spacing: -0.2px; }
+  .bottom-nav a {
+    flex-direction: row; justify-content: flex-start; gap: 12px;
+    padding: 10px 12px; border-radius: 12px; font-size: 0.95rem;
+  }
+  .bottom-nav a:hover { background: #f3f4f6; }
+  .bottom-nav a.active { background: rgba(15, 118, 110, 0.12); }
+  .nav-icon, .bottom-nav a.active .nav-icon { width: auto; height: auto; background: none; border-radius: 0; }
+  .bottom-nav a:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+  .bottom-nav a:focus-visible .nav-icon { outline: none; }
+
+  /* Topbar jadi bilah terang di atas konten */
+  .topbar {
+    grid-column: 2; grid-row: 1; padding: 14px 32px;
+    background: rgba(243, 244, 246, 0.88); backdrop-filter: blur(8px);
+    color: var(--text); border-bottom: 1px solid var(--border); font-size: 0.95rem;
+  }
+  .topbar .link { color: var(--primary); }
+  .icon-btn { background: rgba(15, 118, 110, 0.1); color: var(--primary); }
+  .icon-btn:hover { background: rgba(15, 118, 110, 0.18); }
+  .icon-btn:focus-visible { outline-color: var(--primary); }
+
+  main { grid-column: 2; grid-row: 2; padding-bottom: 48px; }
+  .page { max-width: 1680px; width: 100%; margin: 0 auto; padding: 24px 32px 0; gap: 20px; }
+
+  .hero { margin: 0; padding: 28px 32px; border-radius: 20px; gap: 6px; }
+  .hero-label { font-size: 0.95rem; }
+  .hero-value { font-size: 2.5rem; }
+  .hero-change { font-size: 0.9rem; }
+  .split { margin-top: 0; gap: 20px; }
+  .card { padding: 20px; }
+
+  /* Daftar aset: kartu kategori berjajar */
+  .cards-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+    gap: 20px; align-items: start;
+  }
+  /* Satu kartu saja: jangan melebar sampai baris sulit dibaca */
+  .cards-grid > .card:only-child { max-width: 640px; }
+  .dashboard-side { gap: 20px; }
+  :root { --chart-h: 300px; }
+
+  /* Hover hanya relevan untuk pointer (mouse) */
+  @media (hover: hover) {
+    .asset-row { margin-inline: -8px; width: calc(100% + 16px); padding-inline: 8px; border-radius: 8px; cursor: pointer; }
+    .asset-row:hover { background: #f3f4f6; }
+    .tab { cursor: pointer; }
+    .tab:hover:not(.active) { color: var(--text); }
+  }
+
+  /* Tombol tambah mengambang di pojok kanan bawah layar */
+  .fab { right: 32px; bottom: 32px; cursor: pointer; transition: transform 0.15s, background-color 0.15s; }
+  .fab:hover { background: var(--primary-dark); transform: translateY(-2px); }
+
+  /* Bottom sheet -> dialog di tengah */
+  .sheet-backdrop { align-items: center; padding: 24px; }
+  .sheet {
+    max-width: 520px; border-radius: 20px; padding: 24px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28); animation: pop-in 0.16s ease-out;
+  }
+  .sheet-handle { display: none; }
+
+  /* Halaman masuk/daftar: kartu di tengah layar */
+  .auth-page { max-width: 440px; justify-content: center; padding: 48px 16px; }
+  .auth-page .card.form { padding: 28px; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.08); }
+}
+
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+/* =====================================================================
+   Laptop (>= 1024px): dashboard dua kolom
+   ===================================================================== */
+@media (min-width: 1024px) {
+  :root { --sidebar-w: 256px; --chart-h: clamp(320px, 44vh, 480px); }
+  .composition-card { display: block; }
+
+  .dashboard {
+    display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+    gap: 20px; align-items: start;
+  }
+  .dashboard > .hero, .dashboard > .error, .dashboard > .split { grid-column: 1 / -1; }
+  .split { grid-template-columns: repeat(3, 1fr); }
+  .stat.wide { grid-column: auto; }
+  .stat strong { font-size: 1.25rem; }
+  .stat { padding: 22px 24px; }
+  .tabs { max-width: 420px; }
+}
+
+/* Pengguna yang meminta gerakan minimal */
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
