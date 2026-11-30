@@ -1,0 +1,23 @@
+# Blueprint Render untuk backend (paket gratis).
+# Render membaca file ini dari repo GitHub saat kamu membuat "New > Blueprint".
+services:
+  - type: web
+    name: moneymovement-api
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      # Isi dengan URL frontend di Cloudflare Pages, misalnya https://moneymovement.pages.dev
+      - key: CORS_ORIGIN
+        sync: false

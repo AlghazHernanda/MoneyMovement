@@ -15,6 +15,8 @@ import { networthRoutes } from './modules/networth/networth.routes.js';
  */
 export async function buildApp() {
   const app = Fastify({
+    // Di Render, request datang lewat proxy. trustProxy membuat rate limit memakai IP asli user (dari X-Forwarded-For).
+    trustProxy: true,
     logger: {
       level: 'info',
       redact: ['req.headers.authorization', 'req.body.password', 'req.body.refreshToken'],

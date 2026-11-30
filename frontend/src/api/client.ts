@@ -1,4 +1,5 @@
-const BASE_URL = '/api/v1';
+// Di laptop dipakai proxy Vite ('/api/v1'). Di production diisi URL backend lewat VITE_API_BASE_URL.
+const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api/v1';
 const SESSION_KEY = 'mm.session';
 
 export type Session = { accessToken: string; refreshToken: string; expiresAt?: number };
