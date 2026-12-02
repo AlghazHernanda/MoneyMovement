@@ -80,7 +80,7 @@ Backend bertindak sebagai **API Gateway**: satu pintu masuk yang menangani heade
 
 - Query data user memakai **JWT milik user**, sehingga aturan **Row Level Security** di database tetap berlaku.
 - **Service role key** hanya dipakai backend untuk membuat akun dan mencari username saat login. Key ini tidak pernah dikirim ke frontend.
-- **Nominal dienkripsi** (AES-256-GCM) oleh backend sebelum disimpan, jadi isi tabel di dashboard database tampak sebagai teks acak. Backend menghitung selisih saldo dan snapshot networth, lalu menyimpannya secara atomik lewat fungsi database. Detail dan cara merilisnya ada di [docs/enkripsi-nominal.md](docs/enkripsi-nominal.md).
+- **Nominal dienkripsi** (AES-256-GCM) oleh backend sebelum disimpan, jadi isi tabel di dashboard database tampak sebagai teks acak. Backend menghitung selisih saldo dan snapshot networth, lalu menyimpannya secara atomik lewat fungsi database. 
 
 ### Struktur proyek
 

@@ -6,3 +6,4 @@ dist/
 
 # Backup data (berisi nominal asli)
 backend/backups/
+docs/enkripsi-nominal.md
