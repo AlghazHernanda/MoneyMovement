@@ -203,7 +203,7 @@ Setiap kali aset dibuat, saldonya berubah, atau dihapus, backend menyimpan satu 
 ## Keamanan
 
 - **Row Level Security** di semua tabel: user hanya bisa membaca dan mengubah datanya sendiri. Riwayat saldo dan snapshot hanya bisa ditulis lewat fungsi database yang memeriksa pemilik data, tidak lewat insert langsung.
-- **Enkripsi nominal** AES-256-GCM: saldo, riwayat saldo, dan snapshot networth tersimpan sebagai token terenkripsi, terikat ke user dan baris datanya. Pemilik aplikasi tetap bisa mendekripsi lewat skrip yang butuh kunci, jadi ini melindungi dari database atau backup yang bocor, bukan dari pemilik. Lihat [docs/enkripsi-nominal.md](docs/enkripsi-nominal.md).
+- **Enkripsi nominal** AES-256-GCM: saldo, riwayat saldo, dan snapshot networth tersimpan sebagai token terenkripsi, terikat ke user dan baris datanya. Pemilik aplikasi tetap bisa mendekripsi lewat skrip yang butuh kunci, jadi ini melindungi dari database atau backup yang bocor, bukan dari pemilik.
 - **Validasi input** dengan Zod di semua endpoint.
 - **Header keamanan** (Helmet), **CORS** dengan daftar origin yang diizinkan, dan **pembatasan request**: 120 per menit secara umum, 10 per menit untuk register, login, dan refresh.
 - **Pesan login yang sama** untuk username yang tidak ada dan password yang salah, supaya username tidak bisa ditebak.
