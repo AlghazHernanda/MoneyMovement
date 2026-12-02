@@ -3,3 +3,6 @@ dist/
 .env
 .env.local
 *.log
+
+# Backup data (berisi nominal asli)
+backend/backups/

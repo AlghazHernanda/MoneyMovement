@@ -80,7 +80,7 @@ Backend bertindak sebagai **API Gateway**: satu pintu masuk yang menangani heade
 
 - Query data user memakai **JWT milik user**, sehingga aturan **Row Level Security** di database tetap berlaku.
 - **Service role key** hanya dipakai backend untuk membuat akun dan mencari username saat login. Key ini tidak pernah dikirim ke frontend.
-- Setiap perubahan saldo memicu **trigger database** yang mencatat snapshot networth dan riwayat perubahan, jadi selisihnya dihitung di database, bukan di klien.
+- **Nominal dienkripsi** (AES-256-GCM) oleh backend sebelum disimpan, jadi isi tabel di dashboard database tampak sebagai teks acak. Backend menghitung selisih saldo dan snapshot networth, lalu menyimpannya secara atomik lewat fungsi database. Detail dan cara merilisnya ada di [docs/enkripsi-nominal.md](docs/enkripsi-nominal.md).
 
 ### Struktur proyek
 
@@ -90,12 +90,14 @@ MoneyMovement/
 ├─ backend/           Fastify API Gateway
 │  └─ src/
 │     ├─ gateway/     autentikasi & validasi input
-│     ├─ lib/         klien Supabase, error
+│     ├─ lib/         klien Supabase, enkripsi nominal, antrean per user, error
+│     ├─ scripts/     backup, backfill/verifikasi enkripsi, decrypt-user
 │     └─ modules/     auth, assets, networth
 │        └─ <modul>/  *.routes.ts · *.schemas.ts · *.service.ts
 ├─ supabase/
-│  └─ migrations/     skema database (001, 002, 003)
+│  └─ migrations/     skema database (001 sampai 005)
 ├─ postman/           koleksi & environment Postman
+├─ docs/              dokumentasi (enkripsi nominal) dan screenshot
 ├─ docs/screenshots/  gambar untuk README
 └─ render.yaml        konfigurasi deploy backend di Render
 ```
@@ -118,6 +120,9 @@ Buka Supabase Dashboard > **SQL Editor**, lalu jalankan isi file berikut **berur
 1. `supabase/migrations/001_init.sql`
 2. `supabase/migrations/002_asset_balance_changes.sql`
 3. `supabase/migrations/003_liabilities.sql`
+4. `supabase/migrations/004_encrypted_amounts.sql`
+
+`005_clear_plaintext_amounts.sql` **jangan** dijalankan di awal. File itu hanya dipakai pada rilis enkripsi di instalasi yang sudah berisi data (lihat [docs/enkripsi-nominal.md](docs/enkripsi-nominal.md)). Pada database kosong, melewatinya aman.
 
 ### 2. Jalankan backend
 
@@ -133,6 +138,7 @@ npm run dev                      # http://localhost:4000
 | `SUPABASE_URL` | URL project, misalnya `https://xxxx.supabase.co` |
 | `SUPABASE_ANON_KEY` | Key publik (`anon` atau `sb_publishable_...`) |
 | `SUPABASE_SERVICE_ROLE_KEY` | **Rahasia.** Key admin (`service_role` atau `sb_secret_...`). Jangan di-commit |
+| `ENCRYPTION_KEY` | **Rahasia.** Kunci enkripsi nominal, 32 byte acak dalam base64. Buat dengan `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`. **Cadangkan di password manager: jika hilang, nominal tidak bisa dibaca lagi** |
 | `CORS_ORIGIN` | Alamat frontend yang diizinkan. Pisahkan dengan koma kalau lebih dari satu |
 | `PORT` | Port server, default `4000` |
 
@@ -157,6 +163,9 @@ Saat development, request `/api` otomatis diteruskan ke backend lewat proxy Vite
 | `backend` | `npm run typecheck` | Cek tipe TypeScript |
 | `backend` | `npm run lint` | Cek kode dengan ESLint |
 | `backend` | `npm run format` / `format:check` | Rapikan / cek format dengan Prettier |
+| `backend` | `npm run db:backup` | Ekspor semua tabel ke `backend/backups/` (diabaikan git) |
+| `backend` | `npm run crypto:backfill` / `crypto:verify` | Enkripsi data lama / verifikasi hasilnya |
+| `backend` | `npm run decrypt-user -- <username>` | Lihat aset terdekripsi satu user (untuk debugging) |
 | `frontend` | `npm run dev` | Jalankan Vite dev server |
 | `frontend` | `npm run build` | Cek tipe dan build production ke `dist/` |
 
@@ -187,13 +196,14 @@ Format error: `{ "error": { "code", "message", "details"? } }`
 
 ### Cara kerja riwayat networth
 
-Trigger database mencatat satu baris di `networth_snapshots` setiap kali aset dibuat, saldonya berubah, atau dihapus. Grafik mengambil **nilai terakhir per hari** (zona Asia/Jakarta), ditambah nilai yang berlaku di awal rentang, lalu garisnya diperpanjang sampai hari ini. Mengganti nama aset tidak membuat titik baru.
+Setiap kali aset dibuat, saldonya berubah, atau dihapus, backend menyimpan satu baris terenkripsi di `networth_snapshots`. Grafik mengambil **nilai terakhir per hari** (zona Asia/Jakarta), ditambah nilai yang berlaku di awal rentang, lalu garisnya diperpanjang sampai hari ini. Mengganti nama aset tidak membuat titik baru.
 
 ---
 
 ## Keamanan
 
-- **Row Level Security** di semua tabel: user hanya bisa membaca dan mengubah datanya sendiri. Riwayat saldo dan snapshot hanya bisa ditulis oleh trigger.
+- **Row Level Security** di semua tabel: user hanya bisa membaca dan mengubah datanya sendiri. Riwayat saldo dan snapshot hanya bisa ditulis lewat fungsi database yang memeriksa pemilik data, tidak lewat insert langsung.
+- **Enkripsi nominal** AES-256-GCM: saldo, riwayat saldo, dan snapshot networth tersimpan sebagai token terenkripsi, terikat ke user dan baris datanya. Pemilik aplikasi tetap bisa mendekripsi lewat skrip yang butuh kunci, jadi ini melindungi dari database atau backup yang bocor, bukan dari pemilik. Lihat [docs/enkripsi-nominal.md](docs/enkripsi-nominal.md).
 - **Validasi input** dengan Zod di semua endpoint.
 - **Header keamanan** (Helmet), **CORS** dengan daftar origin yang diizinkan, dan **pembatasan request**: 120 per menit secara umum, 10 per menit untuk register, login, dan refresh.
 - **Pesan login yang sama** untuk username yang tidak ada dan password yang salah, supaya username tidak bisa ditebak.
@@ -208,7 +218,7 @@ Kombinasi yang dipakai: **Supabase** (database), **Render** (backend), dan **Clo
 ### Backend di Render
 
 1. Push repo ke GitHub, lalu di Render pilih **New > Blueprint** dan arahkan ke repo ini. Render membaca `render.yaml`.
-2. Isi environment variable: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, dan `CORS_ORIGIN`.
+2. Isi environment variable: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ENCRYPTION_KEY` (salin persis dari `backend/.env`), dan `CORS_ORIGIN`.
 3. `CORS_ORIGIN` harus **persis** sama dengan alamat frontend, misalnya `https://namaproject.namaakun.workers.dev`. Tanpa garis miring di akhir, dan harus `https`.
 4. Cek `https://<url-render>/health`. Hasilnya harus `{"status":"ok"}`.
 

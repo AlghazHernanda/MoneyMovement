@@ -18,6 +18,9 @@ services:
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
+      # Kunci enkripsi nominal. Salin PERSIS dari backend/.env. Jika berbeda/hilang, data tidak bisa dibaca.
+      - key: ENCRYPTION_KEY
+        sync: false
       # Isi dengan URL frontend di Cloudflare Pages, misalnya https://moneymovement.pages.dev
       - key: CORS_ORIGIN
         sync: false

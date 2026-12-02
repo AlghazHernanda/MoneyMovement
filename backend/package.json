@@ -10,7 +10,11 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint src",
     "format": "prettier --write src",
-    "format:check": "prettier --check src"
+    "format:check": "prettier --check src",
+    "db:backup": "tsx src/scripts/backup.ts",
+    "crypto:backfill": "tsx src/scripts/backfill.ts",
+    "crypto:verify": "tsx src/scripts/backfill.ts --verify",
+    "decrypt-user": "tsx src/scripts/decrypt-user.ts"
   },
   "dependencies": {
     "@fastify/cors": "^11.4.3",

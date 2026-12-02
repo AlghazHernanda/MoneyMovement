@@ -8,6 +8,11 @@ const envSchema = z.object({
   SUPABASE_ANON_KEY: z.string().min(1),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
+  // Kunci AES-256 untuk enkripsi nominal: 32 byte acak dalam base64.
+  // Buat dengan: node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+  ENCRYPTION_KEY: z
+    .string()
+    .refine((v) => Buffer.from(v, 'base64').length === 32, 'harus base64 dari tepat 32 byte'),
 });
 
 const parsed = envSchema.safeParse(process.env);

@@ -1,4 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { aad, readAmount } from '../../lib/amounts.js';
+import { loadAssetBalances } from '../assets/assets.service.js';
 import { RANGE_MONTHS, type Range } from './networth.schemas.js';
 
 export const TIMEZONE = 'Asia/Jakarta';
@@ -12,6 +14,33 @@ export type SnapshotValues = {
   networth: number | string;
 };
 export type DailySnapshotRow = SnapshotValues & { day: string };
+
+/** Baris snapshot mentah dari database: kolom plaintext lama (transisi) dan token terenkripsi. */
+type RawSnapshot = {
+  total_cash?: number | string | null;
+  total_investment?: number | string | null;
+  total_liability?: number | string | null;
+  networth?: number | string | null;
+  total_cash_enc?: string | null;
+  total_investment_enc?: string | null;
+  total_liability_enc?: string | null;
+  networth_enc?: string | null;
+};
+
+/** Dekripsi satu baris snapshot menjadi angka. */
+function decodeSnapshot(userId: string, row: RawSnapshot): SnapshotValues {
+  const get = (
+    plain: RawSnapshot['networth'],
+    token: string | null | undefined,
+    field: 'cash' | 'investment' | 'liability' | 'networth',
+  ) => readAmount(plain, token, aad.snapshot(userId, field)) ?? 0;
+  return {
+    total_cash: get(row.total_cash, row.total_cash_enc, 'cash'),
+    total_investment: get(row.total_investment, row.total_investment_enc, 'investment'),
+    total_liability: get(row.total_liability, row.total_liability_enc, 'liability'),
+    networth: get(row.networth, row.networth_enc, 'networth'),
+  };
+}
 export type Point = {
   date: string;
   cash: number;
@@ -109,22 +138,28 @@ export function buildHistoryPoints(params: {
 // Akses data. `db` adalah client per-user (tunduk RLS).
 // ---------------------------------------------------------------------------
 
-export async function getSummary(db: SupabaseClient) {
-  const { data, error } = await db.from('assets').select('type, category, balance');
-  if (error) throw error;
-  return computeSummary((data ?? []) as AssetBalanceRow[]);
+export async function getSummary(db: SupabaseClient, userId: string) {
+  return computeSummary(await loadAssetBalances(db, userId));
 }
 
-export async function getHistory(db: SupabaseClient, range: Range, now: Date = new Date()) {
+export async function getHistory(
+  db: SupabaseClient,
+  userId: string,
+  range: Range,
+  now: Date = new Date(),
+) {
   const today = jakartaDate(now);
   const startDate = rangeStartDate(today, RANGE_MONTHS[range]);
   const startTs = `${startDate}T00:00:00${TZ_OFFSET}`;
 
   const [daily, baseline] = await Promise.all([
-    db.rpc('networth_history', { p_start: startTs, p_tz: TIMEZONE }),
+    db.rpc('networth_history_v2', { p_start: startTs, p_tz: TIMEZONE }),
     db
       .from('networth_snapshots')
-      .select('total_cash, total_investment, total_liability, networth')
+      .select(
+        'total_cash, total_investment, total_liability, networth, total_cash_enc, total_investment_enc, total_liability_enc, networth_enc',
+      )
+      .or('networth.not.is.null,networth_enc.not.is.null')
       .lt('recorded_at', startTs)
       .order('recorded_at', { ascending: false })
       .order('id', { ascending: false })
@@ -137,8 +172,11 @@ export async function getHistory(db: SupabaseClient, range: Range, now: Date = n
   const points = buildHistoryPoints({
     startDate,
     today,
-    baseline: (baseline.data as SnapshotValues | null) ?? null,
-    daily: (daily.data ?? []) as DailySnapshotRow[],
+    baseline: baseline.data ? decodeSnapshot(userId, baseline.data as RawSnapshot) : null,
+    daily: ((daily.data ?? []) as (RawSnapshot & { day: string })[]).map((row) => ({
+      day: row.day,
+      ...decodeSnapshot(userId, row),
+    })),
   });
   return { range, startDate, endDate: today, points };
 }

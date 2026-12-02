@@ -7,10 +7,10 @@ import { getHistory, getSummary } from './networth.service.js';
 export async function networthRoutes(app: FastifyInstance) {
   app.addHook('preHandler', authenticate);
 
-  app.get('/summary', async (request) => getSummary(request.db));
+  app.get('/summary', async (request) => getSummary(request.db, request.userId));
 
   app.get('/history', async (request) => {
     const { range } = parse(historyQuerySchema, request.query);
-    return getHistory(request.db, range);
+    return getHistory(request.db, request.userId, range);
   });
 }
