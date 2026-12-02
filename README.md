@@ -122,7 +122,7 @@ Buka Supabase Dashboard > **SQL Editor**, lalu jalankan isi file berikut **berur
 3. `supabase/migrations/003_liabilities.sql`
 4. `supabase/migrations/004_encrypted_amounts.sql`
 
-`005_clear_plaintext_amounts.sql` **jangan** dijalankan di awal. File itu hanya dipakai pada rilis enkripsi di instalasi yang sudah berisi data (lihat [docs/enkripsi-nominal.md](docs/enkripsi-nominal.md)). Pada database kosong, melewatinya aman.
+`005_clear_plaintext_amounts.sql` **jangan** dijalankan di awal. File itu hanya dipakai pada rilis enkripsi di instalasi yang sudah berisi data. Pada database kosong, melewatinya aman.
 
 ### 2. Jalankan backend
 

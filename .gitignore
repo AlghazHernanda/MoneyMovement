@@ -3,7 +3,7 @@ dist/
 .env
 .env.local
 *.log
+docs/enkripsi-nominal.md
 
 # Backup data (berisi nominal asli)
 backend/backups/
-docs/enkripsi-nominal.md
