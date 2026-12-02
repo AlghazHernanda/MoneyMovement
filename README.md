@@ -4,6 +4,10 @@
 
 **Catat aset, pantau utang, dan lihat networth kamu berkembang dari waktu ke waktu.**
 
+### 🔗 [moneymovement.alghaz-h.workers.dev](https://moneymovement.alghaz-h.workers.dev)
+
+<sub>Dijalankan di paket gratis, jadi akses pertama setelah lama tidak dipakai bisa butuh sekitar satu menit.</sub>
+
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5DA9E9?logo=typescript&logoColor=white)
 ![Fastify](https://img.shields.io/badge/Fastify-5-000000?logo=fastify&logoColor=white)
